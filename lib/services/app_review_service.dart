@@ -195,7 +195,7 @@ class AppReviewService {
         return;
       }
 
-      await _inAppReview.openStoreListing();
+      await _inAppReview.openStoreListing(appStoreId: '6838852673');
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_hasReviewedKey, true);
     } catch (e) {
