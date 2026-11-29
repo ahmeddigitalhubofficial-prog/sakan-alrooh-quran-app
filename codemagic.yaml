@@ -46,6 +46,7 @@ workflows:
           fi
           # بناء حزمة الإنتاج IPA الموقعة عبر Shorebird لدعم التحديثات الفورية OTA على iOS مستقبلاً
           shorebird release ios \
+            --flutter-version=72bc6869d6a0f7d5c71097d15c7efeeebbd2b681 \
             --dart-define=TARGET_STORE=apple \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
