@@ -310,8 +310,8 @@ do {
             $flags = Get-ReleaseKeyFlags
             Write-Host "`n[+] Running Automated Live Instant Patch (Latest Android / Stable) ...`n" -ForegroundColor Yellow
             Write-Host "Note: Shorebird OTA Patches update the active live release over-the-air without bumping pubspec.yaml.`n" -ForegroundColor DarkCyan
-            Write-Host "[+] Running: shorebird patch android --release-version latest --track stable $flags`n" -ForegroundColor Cyan
-            "y`ny`n" | & shorebird patch android --release-version latest --track stable @flags
+            Write-Host "[+] Running: shorebird patch android --release-version latest --track stable --allow-asset-diffs --allow-native-diffs $flags`n" -ForegroundColor Cyan
+            "y`ny`ny`n" | & shorebird patch android --release-version latest --track stable --allow-asset-diffs --allow-native-diffs @flags
         }
         "5" {
             if (-not (Invoke-PreFlightDiagnosticsCheck)) { break }
