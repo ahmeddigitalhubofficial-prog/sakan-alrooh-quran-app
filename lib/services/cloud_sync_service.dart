@@ -437,7 +437,7 @@ class CloudSyncService {
     return _firestore.collection('admin_dashboard').doc('live_overview').snapshots();
   }
 
-  /// بث حي للإعلانات العامة
+  /// بث حي للإعلانات العامة (متوافق مع الاستخدامات القديمة)
   static Stream<String?> getGlobalAnnouncementStream() {
     return _firestore.collection('admin_dashboard').doc('live_overview').snapshots().map((snapshot) {
       if (snapshot.exists && snapshot.data() != null) {
@@ -447,11 +447,75 @@ class CloudSyncService {
     });
   }
 
-  /// تحديث الإعلان العام لجميع المستخدمين من قبل المالك
-  static Future<void> updateGlobalAnnouncement(String text) async {
+  /// بث حي للإعلان العام مع المنصة المستهدفة (all / apple / google / huawei)
+  static Stream<Map<String, String>?> getGlobalAnnouncementPayloadStream() {
+    return _firestore.collection('admin_dashboard').doc('live_overview').snapshots().map((snapshot) {
+      if (snapshot.exists && snapshot.data() != null) {
+        final data = snapshot.data()!;
+        final text = (data['global_announcement'] as String?)?.trim() ?? '';
+        if (text.isEmpty) return null;
+        final targetPlatform = (data['announcement_target_platform'] as String?)?.trim() ?? 'all';
+        return {
+          'text': text,
+          'target_platform': targetPlatform.isEmpty ? 'all' : targetPlatform,
+        };
+      }
+      return null;
+    });
+  }
+
+  /// تحديث الإعلان العام من قبل المالك مع إمكانية استهداف منصة معينة
+  static Future<void> updateGlobalAnnouncement(
+    String text, {
+    String targetPlatform = 'all',
+  }) async {
     await _firestore.collection('admin_dashboard').doc('live_overview').set({
       'global_announcement': text.trim(),
+      'announcement_target_platform': targetPlatform,
       'announcement_updated_at': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// جلب إعدادات التحديث السحابي لمنصة معينة (apple / huawei / google)
+  static Future<Map<String, dynamic>?> getRemoteUpdateConfig(String platform) async {
+    try {
+      final doc = await _firestore
+          .collection('admin_dashboard')
+          .doc('remote_updates')
+          .get()
+          .timeout(const Duration(seconds: 5));
+      if (!doc.exists || doc.data() == null) return null;
+      final platformData = doc.data()![platform];
+      if (platformData is Map<String, dynamic>) {
+        return platformData;
+      }
+    } catch (e) {
+      debugPrint('CloudSyncService: getRemoteUpdateConfig($platform) error: $e');
+    }
+    return null;
+  }
+
+  /// نشر أو تحديث تنبيه إصدار جديد لمنصة معينة من لوحة المالك
+  static Future<void> setRemoteUpdateConfig({
+    required String platform,
+    required String latestVersion,
+    String releaseNotes = '',
+    bool isMandatory = false,
+  }) async {
+    await _firestore.collection('admin_dashboard').doc('remote_updates').set({
+      platform: {
+        'latest_version': latestVersion.trim(),
+        'release_notes': releaseNotes.trim(),
+        'is_mandatory': isMandatory,
+        'updated_at': FieldValue.serverTimestamp(),
+      },
+    }, SetOptions(merge: true));
+  }
+
+  /// مسح تنبيه التحديث السحابي لمنصة معينة
+  static Future<void> clearRemoteUpdateConfig(String platform) async {
+    await _firestore.collection('admin_dashboard').doc('remote_updates').set({
+      platform: FieldValue.delete(),
     }, SetOptions(merge: true));
   }
 

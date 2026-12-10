@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/localization/app_translations.dart';
 import '../../models/theme_manager.dart';
 
 class HijriEventBanner extends StatefulWidget {
@@ -36,6 +37,7 @@ class _HijriEventBannerState extends State<HijriEventBanner> {
   Future<void> _calculateUpcomingEvent() async {
     final prefs = await SharedPreferences.getInstance();
     final hijriOffset = prefs.getInt('hijri_offset') ?? 0;
+    final localeCode = prefs.getString('app_language') ?? 'ar';
 
     final now = DateTime.now();
     final targetDate = now.add(Duration(days: hijriOffset));
@@ -95,7 +97,26 @@ class _HijriEventBannerState extends State<HijriEventBanner> {
       icon = Icons.star_rounded;
       color = const Color(0xFF4DD0E1);
     }
-    // 7. الافتراضي الجميل
+    // 7. شهر رجب وشعبان (البذر والسقيا قبل رمضان)
+    else if (hMonth == 7 || hMonth == 8) {
+      final ramadanStart = HijriCalendar().hijriToGregorian(hijri.hYear, 9, 1);
+      final daysToRamadan = ramadanStart
+          .difference(DateTime(targetDate.year, targetDate.month, targetDate.day))
+          .inDays;
+      final countdownText = daysToRamadan > 0
+          ? '${AppTranslations.get('hijri_ramadan_countdown_prefix', localeCode)}$daysToRamadan${AppTranslations.get('hijri_ramadan_countdown_suffix', localeCode)}'
+          : '';
+      if (hMonth == 7) {
+        title = hDay == 1
+            ? '${AppTranslations.get('hijri_rajab_day1', localeCode)}$countdownText'
+            : '${AppTranslations.get('hijri_rajab_msg', localeCode)}$countdownText';
+      } else {
+        title = '${AppTranslations.get('hijri_shaban_msg', localeCode)}$countdownText';
+      }
+      icon = Icons.auto_awesome_rounded;
+      color = const Color(0xFF81C784);
+    }
+    // 8. الافتراضي الجميل
     else {
       title = 'حافظ على أذكارك ووردك اليومي لتكون في معية الله وحفظه طوال اليوم 🌿';
       icon = Icons.auto_awesome_rounded;

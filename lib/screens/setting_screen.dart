@@ -23,6 +23,7 @@ import '../services/auth_service.dart';
 import '../services/huawei_auth_service.dart';
 import '../services/device_ecosystem_service.dart';
 import '../services/in_app_update_service.dart';
+import '../services/platform_service_hub.dart';
 import '../services/owner_service.dart';
 import 'changelog_screen.dart';
 import 'feature_guide_screen.dart';
@@ -1676,12 +1677,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         borderRadius: BorderRadius.circular(24.r),
         onTap: () async {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'جاري التحقق من متجر Google Play...',
-                style: TextStyle(fontFamily: 'Cairo'),
+                'جاري التحقق من متجر ${PlatformServiceHub.currentStoreName}...',
+                style: const TextStyle(fontFamily: 'Cairo'),
               ),
-              duration: Duration(seconds: 1),
+              duration: const Duration(seconds: 1),
             ),
           );
           await InAppUpdateService().checkForUpdate(

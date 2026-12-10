@@ -24,6 +24,7 @@ import '../services/world_location_service.dart';
 import '../widgets/location_picker_sheet.dart';
 import '../services/in_app_update_service.dart';
 import '../services/cloud_sync_service.dart';
+import '../services/platform_service_hub.dart';
 import '../widgets/common/custom_card.dart';
 import '../widgets/common/auto_scroll_text.dart';
 import '../widgets/home/hijri_event_banner.dart';
@@ -49,6 +50,8 @@ import '../core/localization/app_translations.dart';
 import '../core/helpers/app_lifecycle_helper.dart';
 import '../widgets/home/social_channels_card.dart';
 import '../widgets/home/spiritual_reels_banner.dart';
+import '../widgets/home/fasting_companion_card.dart';
+import '../widgets/home/spiritual_path_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -486,6 +489,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               _buildPrayerCard(
                 theme,
+              ),
+              SizedBox(
+                height: 16.h,
+              ),
+              FastingCompanionCard(
+                theme: theme,
+              ),
+              SizedBox(
+                height: 12.h,
+              ),
+              SpiritualPathCard(
+                theme: theme,
               ),
               SizedBox(
                 height: 16.h,
@@ -1577,11 +1592,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildGlobalAnnouncementBanner(dynamic theme) {
-    return StreamBuilder<String?>(
-      stream: CloudSyncService.getGlobalAnnouncementStream(),
+    return StreamBuilder<Map<String, String>?>(
+      stream: CloudSyncService.getGlobalAnnouncementPayloadStream(),
       builder: (context, snapshot) {
-        final text = snapshot.data;
-        if (text == null || text.trim().isEmpty) return const SizedBox.shrink();
+        final payload = snapshot.data;
+        if (payload == null) return const SizedBox.shrink();
+
+        final text = payload['text']?.trim() ?? '';
+        final target = payload['target_platform'] ?? 'all';
+        if (text.isEmpty) return const SizedBox.shrink();
+
+        final bool matchesPlatform = target == 'all' ||
+            (target == 'apple' && PlatformServiceHub.isApple) ||
+            (target == 'huawei' && PlatformServiceHub.isHuawei) ||
+            (target == 'google' && PlatformServiceHub.isGoogle);
+        if (!matchesPlatform) return const SizedBox.shrink();
 
         return Container(
           margin: EdgeInsets.only(bottom: 12.h),

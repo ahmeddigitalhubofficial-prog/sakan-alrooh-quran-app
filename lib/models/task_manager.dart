@@ -10,6 +10,7 @@ import '../services/world_location_service.dart';
 import '../services/app_review_service.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/notification_service.dart';
+import '../core/localization/app_translations.dart';
 import '../core/services/analytics_service.dart';
 import '../services/in_app_telemetry_service.dart';
 import 'sunan_manager.dart';
@@ -106,6 +107,7 @@ class SpiritualTaskManager extends ChangeNotifier {
   Coordinates? _coordinates;
 
   List<IslamicTask> get tasks => _tasks;
+  List<IslamicTask> get todayTasks => _todayTasks.isNotEmpty ? _todayTasks : _tasks;
   Map<String, double> get history => _history;
   Map<String, List<IslamicTask>> get cachedTasks => _cachedTasks;
   DateTime get selectedDate => _selectedDate;
@@ -226,9 +228,17 @@ class SpiritualTaskManager extends ChangeNotifier {
     final dateStr = _getDateString(date);
     final dateKey = 'islamic_tasks_$dateStr';
     final hijriOffset = prefs.getInt('hijri_offset') ?? 0;
+    final pathLevel = (prefs.getInt('spiritual_path_level') ?? 0).clamp(0, 2);
+    final isLightDay = prefs.getBool('spiritual_path_light_$dateStr') ?? false;
+    final localeCode = prefs.getString('app_language') ?? 'ar';
 
-    final defaultDynamicTasks =
-        _getDefaultTasksListForDate(date, hijriOffset: hijriOffset);
+    final defaultDynamicTasks = _getDefaultTasksListForDate(
+      date,
+      hijriOffset: hijriOffset,
+      pathLevel: pathLevel,
+      isLightDay: isLightDay,
+      localeCode: localeCode,
+    );
 
     final tasksJson = prefs.getString(dateKey);
     if (tasksJson != null) {
@@ -237,16 +247,30 @@ class SpiritualTaskManager extends ChangeNotifier {
         final loadedTasks =
             decoded.map((item) => IslamicTask.fromJson(item)).toList();
 
+        // إزالة مهام المسار غير المفعلة في المستوى الجديد إذا لم تكن مكتملة بعد
+        const pathSpecificIds = {
+          'duha_prayer',
+          'path_charity_kindness',
+          'path_qiyam_sahar',
+          'path_secret_deed',
+        };
+        loadedTasks.removeWhere(
+          (t) =>
+              pathSpecificIds.contains(t.id) &&
+              !t.isCompleted &&
+              !defaultDynamicTasks.any((dt) => dt.id == t.id),
+        );
+
         // دمج المهام السنية والدورية الجديدة إذا لم تكن موجودة وتحديث العناوين القديمة تلقائياً
         for (var dt in defaultDynamicTasks) {
           final existingIndex = loadedTasks.indexWhere((t) => t.id == dt.id);
           if (existingIndex == -1) {
             loadedTasks.add(dt);
           } else {
-            // تحديث العنوان تلقائياً ليعكس أحدث التعديلات الفقهية
+            // تحديث العنوان تلقائياً ليعكس أحدث التعديلات الفقهية والمسار المختار
             loadedTasks[existingIndex].title = dt.title;
             if (dt.id == 'daily_tasbih') {
-              loadedTasks[existingIndex].countTarget = 33;
+              loadedTasks[existingIndex].countTarget = dt.countTarget;
             }
           }
         }
@@ -289,8 +313,57 @@ class SpiritualTaskManager extends ChangeNotifier {
     return defaultDynamicTasks;
   }
 
-  List<IslamicTask> _getDefaultTasksListForDate(DateTime date,
-      {int hijriOffset = 0}) {
+  Future<void> applySeasonalPathUpdate() async {
+    final prefs = await SharedPreferences.getInstance();
+    _fastingHistoryDays =
+        (prefs.getStringList('fasting_history_days') ?? []).toSet();
+    final today = DateTime.now();
+    final todayStr = _getDateString(today);
+    final updatedToday = await _getTasksForDate(today);
+    _todayTasks = List.from(updatedToday);
+    _cachedTasks[todayStr] = List.from(updatedToday);
+    if (_getDateString(_selectedDate) == todayStr) {
+      _tasks = List.from(updatedToday);
+    }
+    final tasksJson = json.encode(updatedToday.map((t) => t.toJson()).toList());
+    await prefs.setString('islamic_tasks_$todayStr', tasksJson);
+    await prefs.setString(_tasksKey, tasksJson);
+    await prefs.setString(_lastResetKey, todayStr);
+    final completed = updatedToday.where((t) => t.isCompleted).length;
+    _history[todayStr] =
+        updatedToday.isEmpty ? 0.0 : (completed / updatedToday.length) * 100;
+    await prefs.setString(_historyKey, json.encode(_history));
+    CloudSyncService.autoSyncOnDataChange();
+    notifyListeners();
+  }
+
+  List<IslamicTask> _getDefaultTasksListForDate(
+    DateTime date, {
+    int hijriOffset = 0,
+    int pathLevel = 0,
+    bool isLightDay = false,
+    String localeCode = 'ar',
+  }) {
+    final int tasbihTarget = isLightDay
+        ? 33
+        : (pathLevel == 2 ? 300 : (pathLevel == 1 ? 100 : 33));
+    final String tasbihTitle = AppTranslations.get(
+      isLightDay
+          ? 'ward_tasbih_33'
+          : (pathLevel == 2
+              ? 'ward_tasbih_300'
+              : (pathLevel == 1 ? 'ward_tasbih_100' : 'ward_tasbih_33')),
+      localeCode,
+    );
+    final String quranTitle = AppTranslations.get(
+      isLightDay
+          ? 'ward_quran_light'
+          : (pathLevel == 2
+              ? 'ward_quran_high'
+              : (pathLevel == 1 ? 'ward_quran_balanced' : 'ward_quran_gentle')),
+      localeCode,
+    );
+
     final tasks = <IslamicTask>[
       // ==================== الصلوات الخمس والسنن المؤكدة ====================
       IslamicTask(id: 'fajr', title: 'صلاة الفجر في وقتها 🕌', category: 'prayer'),
@@ -305,15 +378,42 @@ class SpiritualTaskManager extends ChangeNotifier {
       IslamicTask(id: 'azkar_masaa', title: 'أذكار المساء 🌆', category: 'azkar'),
       IslamicTask(
         id: 'daily_tasbih',
-        title: 'ورد الاستغفار والتسبيح (33 مرة) 📿',
+        title: tasbihTitle,
         category: 'tasbih',
-        countTarget: 33,
+        countTarget: tasbihTarget,
       ),
       IslamicTask(
         id: 'quran_ward',
-        title: 'قراءة الورد القرآني اليومي 📖',
+        title: quranTitle,
         category: 'quran',
       ),
+      if (!isLightDay && pathLevel >= 1)
+        IslamicTask(
+          id: 'duha_prayer',
+          title: AppTranslations.get(
+            pathLevel == 2 ? 'ward_duha_4' : 'ward_duha_2',
+            localeCode,
+          ),
+          category: 'prayer',
+        ),
+      if (!isLightDay && pathLevel == 1)
+        IslamicTask(
+          id: 'path_charity_kindness',
+          title: AppTranslations.get('ward_charity_kindness', localeCode),
+          category: 'custom',
+        ),
+      if (!isLightDay && pathLevel == 2) ...[
+        IslamicTask(
+          id: 'path_qiyam_sahar',
+          title: AppTranslations.get('ward_qiyam_sahar', localeCode),
+          category: 'prayer',
+        ),
+        IslamicTask(
+          id: 'path_secret_deed',
+          title: AppTranslations.get('ward_secret_deed', localeCode),
+          category: 'custom',
+        ),
+      ],
     ];
 
     // حساب التاريخ الهجري لليوم المحدد مع مراعاة التعديل اليدوي

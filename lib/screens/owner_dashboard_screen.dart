@@ -30,6 +30,11 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
   bool _isTestingSync = false;
   String _syncStatusText = 'جاهز للفحص السحابي';
   final TextEditingController _announcementController = TextEditingController();
+  String _announcementTargetPlatform = 'all';
+  String _updateTargetPlatform = 'apple';
+  final TextEditingController _updateVersionController = TextEditingController();
+  final TextEditingController _updateNotesController = TextEditingController();
+  bool _updateIsMandatory = false;
   int _retainedUsersCount = 1;
   int _registeredUsersCount = 1;
   int _pendingNotificationsCount = 0;
@@ -99,6 +104,8 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
   @override
   void dispose() {
     _announcementController.dispose();
+    _updateVersionController.dispose();
+    _updateNotesController.dispose();
     super.dispose();
   }
 
@@ -314,6 +321,25 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                       maxLines: 2,
                     ),
                     SizedBox(height: 10.h),
+                    Wrap(
+                      spacing: 6.w,
+                      runSpacing: 6.h,
+                      children: [
+                        _buildPlatformChip('الكل 🌐', 'all', _announcementTargetPlatform, theme, (val) {
+                          setState(() => _announcementTargetPlatform = val);
+                        }),
+                        _buildPlatformChip('أبل 🍎', 'apple', _announcementTargetPlatform, theme, (val) {
+                          setState(() => _announcementTargetPlatform = val);
+                        }),
+                        _buildPlatformChip('جوجل 🤖', 'google', _announcementTargetPlatform, theme, (val) {
+                          setState(() => _announcementTargetPlatform = val);
+                        }),
+                        _buildPlatformChip('هواوي 📱', 'huawei', _announcementTargetPlatform, theme, (val) {
+                          setState(() => _announcementTargetPlatform = val);
+                        }),
+                      ],
+                    ),
+                    SizedBox(height: 10.h),
                     Row(
                       children: [
                         Expanded(
@@ -324,11 +350,14 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
                             ),
                             icon: const Icon(Icons.send_rounded, size: 18),
-                            label: Text('نشر الإعلان للجميع', style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
+                            label: Text('نشر الإعلان للمستهدفين', style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
                             onPressed: () async {
                               final text = _announcementController.text.trim();
                               if (text.isNotEmpty) {
-                                await CloudSyncService.updateGlobalAnnouncement(text);
+                                await CloudSyncService.updateGlobalAnnouncement(
+                                  text,
+                                  targetPlatform: _announcementTargetPlatform,
+                                );
                                 _announcementController.clear();
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
@@ -348,6 +377,128 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text('تم مسح الإعلان العام', style: GoogleFonts.cairo())),
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              SizedBox(height: 20.h),
+
+              // 3.5 Section: Remote Store Update Control (Apple / Huawei)
+              Text(
+                'إدارة تنبيهات التحديث (أبل / هواوي) 🚀',
+                style: GoogleFonts.cairo(
+                  color: theme.accentColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15.sp,
+                ),
+              ),
+              SizedBox(height: 10.h),
+              Container(
+                padding: EdgeInsets.all(16.w),
+                decoration: BoxDecoration(
+                  color: theme.cardColor,
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(color: theme.accentColor.withValues(alpha: 0.2)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 8.w,
+                      children: [
+                        _buildPlatformChip('أبل 🍎 (App Store)', 'apple', _updateTargetPlatform, theme, (val) {
+                          setState(() => _updateTargetPlatform = val);
+                        }),
+                        _buildPlatformChip('هواوي 📱 (AppGallery)', 'huawei', _updateTargetPlatform, theme, (val) {
+                          setState(() => _updateTargetPlatform = val);
+                        }),
+                      ],
+                    ),
+                    SizedBox(height: 10.h),
+                    TextField(
+                      controller: _updateVersionController,
+                      style: GoogleFonts.cairo(color: theme.textColor, fontSize: 13.sp),
+                      decoration: InputDecoration(
+                        hintText: 'رقم النسخة الجديدة (مثال: 1.3.3)',
+                        hintStyle: GoogleFonts.cairo(color: theme.subtitleColor, fontSize: 12.sp),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14.r)),
+                        filled: true,
+                        fillColor: Colors.black12,
+                      ),
+                    ),
+                    SizedBox(height: 10.h),
+                    TextField(
+                      controller: _updateNotesController,
+                      style: GoogleFonts.cairo(color: theme.textColor, fontSize: 13.sp),
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: 'ما الجديد في التحديث؟ (اختياري)',
+                        hintStyle: GoogleFonts.cairo(color: theme.subtitleColor, fontSize: 12.sp),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14.r)),
+                        filled: true,
+                        fillColor: Colors.black12,
+                      ),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: theme.accentColor,
+                      title: Text(
+                        'تحديث إجباري (يمنع الاستخدام قبل التحديث)',
+                        style: GoogleFonts.cairo(color: theme.textColor, fontSize: 12.sp, fontWeight: FontWeight.bold),
+                      ),
+                      value: _updateIsMandatory,
+                      onChanged: (v) => setState(() => _updateIsMandatory = v),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF00C853),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                            ),
+                            icon: const Icon(Icons.system_update_rounded, size: 18),
+                            label: Text('نشر تنبيه التحديث', style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
+                            onPressed: () async {
+                              final ver = _updateVersionController.text.trim();
+                              if (ver.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('أدخل رقم النسخة الجديدة أولاً', style: GoogleFonts.cairo())),
+                                );
+                                return;
+                              }
+                              await CloudSyncService.setRemoteUpdateConfig(
+                                platform: _updateTargetPlatform,
+                                latestVersion: ver,
+                                releaseNotes: _updateNotesController.text.trim(),
+                                isMandatory: _updateIsMandatory,
+                              );
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('تم نشر تنبيه التحديث لـ $_updateTargetPlatform بنجاح 🚀', style: GoogleFonts.cairo())),
+                                );
+                              }
+                            },
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                          tooltip: 'مسح تنبيه التحديث لهذه المنصة',
+                          onPressed: () async {
+                            await CloudSyncService.clearRemoteUpdateConfig(_updateTargetPlatform);
+                            _updateVersionController.clear();
+                            _updateNotesController.clear();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('تم مسح تنبيه التحديث لـ $_updateTargetPlatform', style: GoogleFonts.cairo())),
                               );
                             }
                           },
@@ -748,6 +899,30 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildPlatformChip(
+    String label,
+    String value,
+    String currentValue,
+    dynamic theme,
+    ValueChanged<String> onSelected,
+  ) {
+    final isSelected = value == currentValue;
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: GoogleFonts.cairo(
+          fontSize: 11.sp,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color: isSelected ? Colors.black : theme.textColor,
+        ),
+      ),
+      selected: isSelected,
+      selectedColor: theme.accentColor,
+      backgroundColor: Colors.black12,
+      onSelected: (_) => onSelected(value),
     );
   }
 }
