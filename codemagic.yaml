@@ -64,3 +64,55 @@ workflows:
         auth: integration
         submit_to_testflight: true
         submit_to_app_store: false # اتركه false حتى تراجع النسخة في TestFlight أولاً ثم تقدمها بيدك
+
+  ios-patch:
+    name: iOS Shorebird OTA Patch (1.3.2+41)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      groups:
+        - sakan al rooh
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.nooralhoda.official.app
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: "com.nooralhoda.official.app"
+        RELEASE_VERSION: "1.3.2+41"
+    scripts:
+      - name: 1. Set up code signing settings on Xcode project
+        script: |
+          xcode-project use-profiles
+      - name: 2. Install Flutter dependencies & generate iOS config
+        script: |
+          flutter pub get
+          flutter build ios --config-only --no-codesign
+      - name: 3. Install CocoaPods
+        script: |
+          cd ios && pod install --repo-update
+      - name: 4. Install Shorebird CLI
+        script: |
+          curl --proto '=https' --tlsv1.2 https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh -sSf | sh
+      - name: 5. Deploy Shorebird iOS OTA Patch
+        script: |
+          export PATH="$HOME/.shorebird/bin:$PATH"
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "ERROR: SHOREBIRD_TOKEN is not set in Codemagic Environment Variables."
+            exit 1
+          fi
+          yes | shorebird patch ios \
+            --release-version="$RELEASE_VERSION" \
+            --allow-native-diffs \
+            --allow-asset-diffs \
+            -- --dart-define=TARGET_STORE=apple
+    publishing:
+      email:
+        recipients:
+          - ahmed.digitalhub.official@gmail.com
+        notify:
+          failure: true
+          success: true
