@@ -153,6 +153,39 @@ class ReelDirector:
         bdraw.text((bw // 2, qr_size + 66), shape_ar("بدون إعلانات • مجاناً"), fill=(10, 42, 32), font=f_sub, anchor="mm")
         return badge
 
+    def _draw_wrapped_centered_text(self, draw, text, cx, cy, font, fill, max_width=940, line_spacing=10, shadow=True):
+        """رسم نص عربي ملتف في المنتصف بدون قص عند الحواف"""
+        words = (text or "").split()
+        if not words:
+            return
+        lines = []
+        current = words[0]
+        for w in words[1:]:
+            candidate = f"{current} {w}"
+            bbox = draw.textbbox((0, 0), shape_ar(candidate), font=font)
+            if (bbox[2] - bbox[0]) <= max_width:
+                current = candidate
+            else:
+                lines.append(current)
+                current = w
+        lines.append(current)
+
+        line_heights = []
+        for ln in lines:
+            bbox = draw.textbbox((0, 0), shape_ar(ln), font=font)
+            line_heights.append(max(1, bbox[3] - bbox[1]))
+        total_h = sum(line_heights) + line_spacing * (len(lines) - 1)
+        y_cursor = cy - total_h // 2
+
+        for idx, ln in enumerate(lines):
+            shaped = shape_ar(ln)
+            lh = line_heights[idx]
+            y_mid = y_cursor + lh // 2
+            if shadow:
+                draw.text((cx + 2, y_mid + 2), shaped, fill=(0, 0, 0, 190), font=font, anchor="mm")
+            draw.text((cx, y_mid), shaped, fill=fill, font=font, anchor="mm")
+            y_cursor += lh + line_spacing
+
     def _draw_search_bar_pill(self, draw, cx, cy, w, h, text, progress=1.0, show_cursor=False):
         """رسم شريط بحث محاكي للمتاجر (App Store / Google Play / AppGallery) لجذب المشاهد للبحث عن التطبيق"""
         x0 = int(cx - w // 2)
@@ -258,11 +291,11 @@ class ReelDirector:
         # حماية ضد حقوق النشر وتطابق البصمة الصوتية (Content ID Audio Protection):
         # تطبيق سرعة 1.03x يغير البصمة الرقمية التلقائية مع بقاء الصوت طبيعياً وروحانياً 100%
         audio_dur = raw_duration / 1.03
-        outro_time = 4.0
+        outro_time = 3.0
         total_duration = min(audio_dur + outro_time, 45.0)
         total_frames = int(total_duration * self.fps)
 
-        t_hook_end = min(4.0, audio_dur * 0.28)
+        t_hook_end = min(3.5, audio_dur * 0.25)
         t_ayah_end = audio_dur
 
         # تجهيز الصوت النقي مع تلاشٍ ناعم في آخر ثانية ونصف ومده طوال مدة الفيديو
@@ -358,25 +391,25 @@ class ReelDirector:
 
             if t < t_ayah_end:
                 # ── مرحلة التلاوة والآية الكريمة ──
-                # بادج الـ QR في الزاوية العلوية اليسرى لمسحه بسهولة
-                frame.paste(qr_corner_badge, (45, 55), qr_corner_badge)
+                # شارة علوية نظيفة للميزة التنافسية الأهم على الموبايل (بدون QR غير قابل للمسح على نفس الهاتف)
+                badge_w, badge_h = 370, 44
+                bx0 = 45
+                by0 = 55
+                fdraw.rounded_rectangle([(bx0, by0), (bx0 + badge_w, by0 + badge_h)], radius=22, fill=(14, 52, 40, 235), outline=(218, 180, 75, 220), width=2)
+                fdraw.text((bx0 + badge_w // 2, by0 + badge_h // 2), shape_ar("مجاني 100% • بدون إعلانات"), fill=(255, 240, 165), font=self._get_font(self.font_sub_path, 22), anchor="mm")
 
-                # النصوص الإيمانية في أعلى الشاشة:
+                # النصوص الإيمانية في أعلى الشاشة (ملتفة تلقائياً بدون قص):
                 if t < t_hook_end:
-                    h_text = shape_ar(hook_text)
-                    fdraw.text((self.width // 2 + 2, 212), h_text, fill=(0, 0, 0, 180), font=font_hook, anchor="mm")
-                    fdraw.text((self.width // 2, 210), h_text, fill=(245, 218, 125), font=font_hook, anchor="mm")
+                    self._draw_wrapped_centered_text(fdraw, hook_text, self.width // 2, 195, font_hook, (245, 218, 125), max_width=940, line_spacing=8)
 
-                    # بادج الميزة الحصرية أعلى الموك-أب في أول 4 ثوانٍ
-                    pill_w, pill_h = 560, 48
+                    # بادج الميزة الحصرية أعلى الموك-أب في أول 3.5 ثوانٍ
+                    pill_w, pill_h = 620, 48
                     px0 = self.width // 2 - pill_w // 2
-                    py0 = 285
+                    py0 = 292
                     fdraw.rounded_rectangle([(px0, py0), (px0 + pill_w, py0 + pill_h)], radius=24, fill=(14, 52, 40, 235), outline=(218, 180, 75, 230), width=2)
                     fdraw.text((self.width // 2, py0 + pill_h // 2), shape_ar(top_feature_pill), fill=(255, 240, 165), font=self._get_font(self.font_sub_path, 24), anchor="mm")
                 else:
-                    a_text = shape_ar(ayah_text)
-                    fdraw.text((self.width // 2 + 2, 212), a_text, fill=(0, 0, 0, 180), font=font_ayah, anchor="mm")
-                    fdraw.text((self.width // 2, 210), a_text, fill=(255, 255, 255), font=font_ayah, anchor="mm")
+                    self._draw_wrapped_centered_text(fdraw, ayah_text, self.width // 2, 205, font_ayah, (255, 255, 255), max_width=940, line_spacing=10)
 
                 # موك-أب الهاتف وحركة طفو انسيابية
                 float_y = int(math.sin(t * 1.3) * 10)
@@ -384,43 +417,41 @@ class ReelDirector:
                 py = 370 + float_y
                 frame.paste(phone_mockup, (px, py), phone_mockup)
 
-                # الجزء السفلي: الهوية وشريط البحث الدعائي في المنتصف وحيلة التفاعل
+                # الجزء السفلي: الهوية وشريط البحث الدعائي أثناء التلاوة قبل أن يمرر المشاهد
                 if app_icon:
                     frame.paste(app_icon, (self.width // 2 - app_icon.width // 2, 1595), app_icon)
 
-                # ── شريط البحث في منتصف الفيديو (Mid-Roll Store Search Bar: 40% - 78%) ──
-                if audio_dur * 0.40 <= t < audio_dur * 0.78:
-                    mid_elapsed = t - (audio_dur * 0.40)
-                    slide_p = min(1.0, mid_elapsed / 0.45)
+                # ── شريط البحث في المتجر أثناء التلاوة (35% - النهاية) ──
+                if t >= audio_dur * 0.35:
+                    mid_elapsed = t - (audio_dur * 0.35)
+                    slide_p = min(1.0, mid_elapsed / 0.40)
                     pill_y = int(1545 - slide_p * 28)
                     self._draw_search_bar_pill(
                         fdraw,
                         cx=self.width // 2,
                         cy=pill_y,
-                        w=660,
+                        w=680,
                         h=68,
                         text="ابحث في المتجر: سكن الروح",
                         progress=1.0
                     )
 
-                # ── استراتيجية الدعوة المتعددة الصريحة للبحث والتحميل (Explicit Multi-Stage Download CTA) ──
-                if t < audio_dur * 0.40:
-                    # المرحلة الأولى (0 - 40%): إبراز الميزة الحصرية للحلقة من الخطة + خلو التطبيق من الإعلانات
+                # ── دعوة تحويل صريحة ومباشرة أثناء التلاوة ──
+                if t < audio_dur * 0.35:
                     stage1_title = raw_feature_badge if raw_feature_badge else "تطبيق «سكن الروح» • واحتك الإيمانية اليومية"
                     cta_primary = shape_ar(stage1_title)
-                    cta_sec = shape_ar("بدون أي إعلانات نهائياً 100% • مجاني لوجه الله")
+                    cta_sec = shape_ar("حمّله الآن مجاناً • رابط التحميل في البايو وأول تعليق")
                     fdraw.text((self.width // 2, 1755), cta_primary, fill=(255, 240, 160), font=font_comment_hack, anchor="mm")
                     fdraw.text((self.width // 2, 1802), cta_sec, fill=(245, 218, 125), font=font_badge, anchor="mm")
-                elif t < audio_dur * 0.78:
-                    # المرحلة الثانية (40% - 78%): دعوة صريحة للبحث باسم التطبيق على المتاجر الثلاثة
-                    cta_primary = shape_ar("ابحث باسم «سكن الروح» وحمّله الآن مجاناً")
-                    cta_sec = shape_ar("متوفر بنفس الاسم على المتاجر الثلاثة أو من الرابط في البايو")
+                elif t < max(audio_dur * 0.65, audio_dur - 3.5):
+                    cta_primary = shape_ar("افتح متجرك الآن واكتب: سكن الروح")
+                    cta_sec = shape_ar("أو اضغط رابط التحميل في البايو وأول تعليق 👇")
                     fdraw.text((self.width // 2, 1755), cta_primary, fill=(255, 240, 160), font=font_comment_hack, anchor="mm")
                     fdraw.text((self.width // 2, 1802), cta_sec, fill=(210, 240, 230), font=font_badge, anchor="mm")
                 else:
-                    # المرحلة الثالثة (78% - النهاية): تحفيز التحميل والتعليقات
-                    cta_primary = shape_ar("افتح متجرك الآن واكتب: سكن الروح")
-                    cta_sec = shape_ar("أو اكتب (تم) بالتعليقات ليصلك رابط التحميل في ثانية")
+                    # آخر 3.5 ثوانٍ أثناء التلاوة: دعوة تحميل عاجلة قبل انتهاء الصوت
+                    cta_primary = shape_ar("حمّل «سكن الروح» الآن مجاناً قبل ما تقلّب 📲")
+                    cta_sec = shape_ar("الرابط في البايو وأول تعليق • بدون أي إعلانات")
                     fdraw.text((self.width // 2, 1755), cta_primary, fill=(255, 240, 160), font=font_comment_hack, anchor="mm")
                     fdraw.text((self.width // 2, 1802), cta_sec, fill=(245, 218, 125), font=font_badge, anchor="mm")
 
@@ -491,10 +522,10 @@ class ReelDirector:
                 qcard_y = 1075
                 frame.paste(outro_qr_card, (qcard_x, qcard_y), outro_qr_card)
 
-                o_bio = shape_ar("أو اضغط على الرابط في البايو أعلى الحساب")
+                o_bio = shape_ar("اضغط رابط التحميل في البايو أعلى الحساب ☝️")
                 fdraw.text((self.width // 2, 1365), o_bio, fill=(245, 218, 125), font=self._get_font(self.font_sub_path, 30), anchor="mm")
 
-                o_comment = shape_ar("أو اكتب (تم) بالتعليقات وهيصلك رابط التحميل فوراً")
+                o_comment = shape_ar("أو افتح أول تعليق مثبّت للتحميل المباشر 👇")
                 fdraw.text((self.width // 2, 1425), o_comment, fill=(210, 235, 225), font=self._get_font(self.font_sub_path, 28), anchor="mm")
 
             writer.append_data(np.array(frame))

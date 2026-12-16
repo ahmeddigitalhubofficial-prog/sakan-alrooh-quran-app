@@ -14,6 +14,7 @@ import 'package:shorebird_code_push/shorebird_code_push.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/utils/error_reporter.dart';
+import 'core/services/analytics_service.dart';
 import 'core/services/app_startup_service.dart';
 import 'core/localization/locale_manager.dart';
 import 'core/localization/app_translations.dart';
@@ -140,6 +141,9 @@ class MyApp extends StatelessWidget {
       ) {
         return MaterialApp(
           navigatorKey: NotificationService.navigatorKey,
+          navigatorObservers: [
+            if (AnalyticsService().observer != null) AnalyticsService().observer!,
+          ],
           debugShowCheckedModeBanner: false,
           title: 'سكن الروح | Sakan Al-Rooh',
           builder: (context, child) {
@@ -256,6 +260,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
   }
 
+
+  static const List<String> _tabNames = [
+    'home_screen',
+    'quran_screen',
+    'azkar_screen',
+    'prayer_times_screen',
+    'ar_qibla_screen',
+  ];
 
   List<Widget> get _screens => [
     const HomeScreen(),
@@ -422,6 +434,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           setState(() {
             _currentIndex = index;
           });
+          if (index >= 0 && index < _tabNames.length) {
+            final name = _tabNames[index];
+            AnalyticsService().logScreenView(name);
+            AnalyticsService().logFeatureUsed(name);
+          }
         },
         selectedLabelStyle: TextStyle(
           fontSize: 11.sp,

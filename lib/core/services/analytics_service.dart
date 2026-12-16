@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 
@@ -11,6 +11,11 @@ class AnalyticsService {
   bool _isInitialized = false;
 
   bool get isInitialized => _isInitialized;
+
+  NavigatorObserver? get observer =>
+      (_isInitialized && _analytics != null)
+          ? FirebaseAnalyticsObserver(analytics: _analytics!)
+          : null;
 
   /// تهيئة Firebase Analytics بأمان
   Future<void> init() async {
@@ -92,6 +97,22 @@ class AnalyticsService {
       );
     } catch (e) {
       debugPrint('AnalyticsService logTasbih Error: $e');
+    }
+  }
+
+  /// تسجيل استخدام ميزة أو تبويب داخل التطبيق
+  Future<void> logFeatureUsed(String featureName, {Map<String, Object>? params}) async {
+    if (!_isInitialized || _analytics == null) return;
+    try {
+      await _analytics?.logEvent(
+        name: 'feature_opened',
+        parameters: {
+          'feature': featureName,
+          if (params != null) ...params,
+        },
+      );
+    } catch (e) {
+      debugPrint('AnalyticsService logFeatureUsed Error: $e');
     }
   }
 }

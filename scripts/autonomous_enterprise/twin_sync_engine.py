@@ -40,8 +40,8 @@ def save_twin_state(state):
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(state, f, indent=2, ensure_ascii=False)
 
-def get_due_at_for_day(date_str, time_str="17:30:00Z"):
-    """Format an ISO 8601 UTC timestamp for golden hour (8:30 PM Cairo = 17:30 UTC)"""
+def get_due_at_for_day(date_str, time_str="20:00:00Z"):
+    """Format an ISO 8601 UTC timestamp for peak hour (10:00 PM Cairo = 20:00 UTC)"""
     return f"{date_str}T{time_str}"
 
 def run_twin_schedule(max_youtube_uploads=6):

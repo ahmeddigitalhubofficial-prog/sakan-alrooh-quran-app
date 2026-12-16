@@ -246,6 +246,51 @@ class YouTubePublisher:
             watch_url = f"https://www.youtube.com/watch?v={video_id}"
 
             print(f"[SUCCESS] Uploaded to YouTube Shorts: {shorts_url}")
+
+            # Automatically post a top download comment on newly uploaded Shorts
+            try:
+                comment_text = (
+                    "📲 حمّل تطبيق «سكن الروح» مجاناً 100% وبدون أي إعلانات (6 لغات): "
+                    "https://onelink.to/qas6hy | 🌐 الموقع الرسمي: https://sakan-al-rooh.web.app 🤍"
+                )
+                service.commentThreads().insert(
+                    part="snippet",
+                    body={
+                        "snippet": {
+                            "videoId": video_id,
+                            "topLevelComment": {
+                                "snippet": {
+                                    "textOriginal": comment_text
+                                }
+                            }
+                        }
+                    }
+                ).execute()
+                print(f"[OK] Posted download comment on YouTube video: {video_id}")
+            except Exception as ce:
+                print(f"[WARN] Could not auto-post YouTube comment: {ce}")
+
+            # Automatically upload matching English .srt captions if present
+            try:
+                base_name = os.path.splitext(os.path.basename(video_path))[0]
+                srt_path = os.path.join(os.path.dirname(video_path), "subtitles_en", f"{base_name}.srt")
+                if os.path.exists(srt_path):
+                    service.captions().insert(
+                        part="snippet",
+                        body={
+                            "snippet": {
+                                "videoId": video_id,
+                                "language": "en",
+                                "name": "English",
+                                "isDraft": False,
+                            }
+                        },
+                        media_body=MediaFileUpload(srt_path, mimetype="application/octet-stream", resumable=False),
+                    ).execute()
+                    print(f"[OK] Uploaded English captions for YouTube video: {video_id}")
+            except Exception as cap_e:
+                print(f"[WARN] Could not upload English captions: {cap_e}")
+
             return {
                 "success": True,
                 "video_id": video_id,

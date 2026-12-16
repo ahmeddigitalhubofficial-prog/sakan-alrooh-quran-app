@@ -47,9 +47,9 @@ def run_health_server():
     server.serve_forever()
 
 def get_due_at_golden_hour(offset_days=0):
-    """حساب توقيت الساعة الذهبية (8:30 م بتوقيت القاهرة/مكة = 17:30 UTC)"""
+    """حساب توقيت الذروة الجديد (10:00 م بتوقيت القاهرة = 20:00 UTC)"""
     now = datetime.now(timezone.utc)
-    base = datetime(now.year, now.month, now.day, 17, 30, 0, tzinfo=timezone.utc)
+    base = datetime(now.year, now.month, now.day, 20, 0, 0, tzinfo=timezone.utc)
     start_offset = 1 if now >= base else 0
     target = base + timedelta(days=start_offset + offset_days)
     return target.strftime("%Y-%m-%dT%H:%M:%SZ")
