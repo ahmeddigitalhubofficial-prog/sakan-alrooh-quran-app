@@ -7,6 +7,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:adhan/adhan.dart';
 
@@ -40,12 +41,27 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
   int _pendingNotificationsCount = 0;
   Map<String, dynamic>? _remoteSyncInfo;
   String? _todayPrayerSummary;
+  String _appVersion = AppVersion.version;
+  String _appBuildNumber = AppVersion.buildNumber.toString();
 
   @override
   void initState() {
     super.initState();
+    _loadAppVersion();
     _loadRetainedUsers();
     _loadNotificationHealth();
+  }
+
+  Future<void> _loadAppVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) {
+        setState(() {
+          _appVersion = info.version;
+          _appBuildNumber = info.buildNumber;
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadRetainedUsers() async {
@@ -197,7 +213,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'الإصدار: ${AppVersion.version} (Build ${AppVersion.buildNumber})',
+                          'الإصدار: $_appVersion (Build $_appBuildNumber)',
                           style: GoogleFonts.cairo(color: Colors.white, fontSize: 12.sp, fontWeight: FontWeight.w600),
                         ),
                         Text(
