@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/localization/app_translations.dart';
 import '../core/localization/locale_manager.dart';
+import '../core/services/analytics_service.dart';
 import '../models/theme_manager.dart';
 import '../models/task_manager.dart';
 import '../services/cloud_sync_service.dart';
@@ -170,6 +171,7 @@ class _TasbihScreenState extends State<TasbihScreen>
         curve: Curves.easeInOut,
       ),
     );
+    AnalyticsService().logScreenView('tasbih_screen');
   }
 
   @override
@@ -179,6 +181,21 @@ class _TasbihScreenState extends State<TasbihScreen>
     _customDhikrController.dispose();
 
     super.dispose();
+  }
+
+  int? _daysSinceLastClick() {
+    if (_lastClickDate.isEmpty) return null;
+    try {
+      final today = DateTime.now();
+      final todayDateOnly = DateTime(today.year, today.month, today.day);
+      final lastDate = DateTime.tryParse(_lastClickDate) ??
+          DateFormat('yyyy-MM-dd').parse(_lastClickDate);
+      final lastDateOnly =
+          DateTime(lastDate.year, lastDate.month, lastDate.day);
+      return todayDateOnly.difference(lastDateOnly).inDays;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _loadData() async {
@@ -221,25 +238,13 @@ class _TasbihScreenState extends State<TasbihScreen>
 
       final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
       if (_lastClickDate != todayStr) {
-        if (_lastClickDate.isNotEmpty) {
-          try {
-            final today = DateTime.now();
-            final todayDateOnly = DateTime(today.year, today.month, today.day);
-            final lastDate = DateFormat('yyyy-MM-dd').parse(_lastClickDate);
-            final lastDateOnly = DateTime(lastDate.year, lastDate.month, lastDate.day);
-            final differenceInDays = todayDateOnly.difference(lastDateOnly).inDays;
-            if (differenceInDays > 1) {
-              _streakDays = 1;
-            }
-          } catch (e) {
-            _streakDays = 1;
-          }
-        } else {
+        final diff = _daysSinceLastClick();
+        if (diff == null || diff > 1) {
           _streakDays = 1;
         }
         _dailyCount = 0;
         _counter = 0;
-        _lastClickDate = todayStr;
+        // Keep _lastClickDate unchanged until the user actually taps today so _incrementCounter() increments _streakDays.
       } else {
         // إذا كان نفس اليوم ومهمة التسبيح اليومي غير مكتملة، نبدأ العداد من تسبيحات اليوم الفعلية
         if (widget.linkedTaskId == 'daily_tasbih') {
@@ -391,21 +396,9 @@ class _TasbihScreenState extends State<TasbihScreen>
 
     setState(() {
       if (_lastClickDate != todayStr) {
-        if (_lastClickDate.isNotEmpty) {
-          try {
-            final today = DateTime.now();
-            final todayDateOnly = DateTime(today.year, today.month, today.day);
-            final lastDate = DateFormat('yyyy-MM-dd').parse(_lastClickDate);
-            final lastDateOnly = DateTime(lastDate.year, lastDate.month, lastDate.day);
-            final differenceInDays = todayDateOnly.difference(lastDateOnly).inDays;
-            if (differenceInDays == 1) {
-              _streakDays++;
-            } else {
-              _streakDays = 1;
-            }
-          } catch (e) {
-            _streakDays = 1;
-          }
+        final diff = _daysSinceLastClick();
+        if (diff == 1) {
+          _streakDays++;
         } else {
           _streakDays = 1;
         }
@@ -450,6 +443,10 @@ class _TasbihScreenState extends State<TasbihScreen>
         taskId,
         progressToSend,
       );
+    }
+
+    if (_counter == _targetCount || _counter % 33 == 0) {
+      AnalyticsService().logTasbih(_counter);
     }
 
     if (_vibrationEnabled) {

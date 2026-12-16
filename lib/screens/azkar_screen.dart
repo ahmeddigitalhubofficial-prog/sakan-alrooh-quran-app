@@ -20,6 +20,7 @@ import '../services/app_review_service.dart';
 import '../services/audio_service.dart';
 import '../services/azkar_audio_manager.dart';
 import '../core/helpers/app_lifecycle_helper.dart';
+import '../core/services/analytics_service.dart';
 import '../widgets/common/quick_language_button.dart';
 import '../widgets/common/auto_scroll_text.dart';
 import '../core/localization/app_translations.dart';
@@ -1012,6 +1013,8 @@ class _AzkarCategoryScreenState extends State<AzkarCategoryScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AnalyticsService().logScreenView('azkar_category_screen');
+    AnalyticsService().logAzkarRead(widget.category);
     _azkarList = AzkarData.getAzkarByCategory(widget.category)
         .map((z) => z.copy())
         .toList();

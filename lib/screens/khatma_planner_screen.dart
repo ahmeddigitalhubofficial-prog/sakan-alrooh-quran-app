@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/localization/app_translations.dart';
 import '../core/localization/locale_manager.dart';
+import '../core/services/analytics_service.dart';
 import '../models/theme_manager.dart';
 import '../models/khatma_model.dart';
 import '../data/quran_index_data.dart';
@@ -39,6 +40,7 @@ class _KhatmaPlannerScreenState extends State<KhatmaPlannerScreen> {
   @override
   void initState() {
     super.initState();
+    AnalyticsService().logScreenView('khatma_planner_screen');
     _loadPlans();
   }
 
@@ -72,6 +74,10 @@ class _KhatmaPlannerScreenState extends State<KhatmaPlannerScreen> {
       startDate: DateTime.now(),
     );
     await KhatmaService.savePlan(newPlan);
+    AnalyticsService().logFeatureUsed(
+      'khatma_plan_created',
+      params: {'days': _daysSliderValue.toInt()},
+    );
     setState(() {
       _activePlan = newPlan;
     });

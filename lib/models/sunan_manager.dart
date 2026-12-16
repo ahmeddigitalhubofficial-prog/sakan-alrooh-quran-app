@@ -4,6 +4,7 @@ import 'package:adhan/adhan.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/cloud_sync_service.dart';
+import '../core/services/analytics_service.dart';
 import '../services/prayer_service.dart';
 import '../services/world_location_service.dart';
 
@@ -116,11 +117,19 @@ class SunanManager extends ChangeNotifier {
 
   Future<void> toggleSunnah(String sunnahKey) async {
     _sunanState[sunnahKey] = !(_sunanState[sunnahKey] ?? false);
+    AnalyticsService().logFeatureUsed(
+      'sunan_toggled',
+      params: {'sunnah': sunnahKey, 'completed': _sunanState[sunnahKey] == true ? 1 : 0},
+    );
     await _saveState();
   }
 
   Future<void> setSunnah(String sunnahKey, bool value) async {
     _sunanState[sunnahKey] = value;
+    AnalyticsService().logFeatureUsed(
+      'sunan_toggled',
+      params: {'sunnah': sunnahKey, 'completed': value ? 1 : 0},
+    );
     await _saveState();
   }
 

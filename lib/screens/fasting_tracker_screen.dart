@@ -18,6 +18,7 @@ import '../services/cloud_sync_service.dart';
 import '../services/prayer_service.dart';
 import '../services/world_location_service.dart';
 import '../core/helpers/app_lifecycle_helper.dart';
+import '../core/services/analytics_service.dart';
 import '../widgets/common/quick_language_button.dart';
 import '../core/localization/locale_manager.dart';
 import '../core/localization/app_translations.dart';
@@ -43,6 +44,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AnalyticsService().logScreenView('fasting_tracker_screen');
     _loadFastingData();
     _startTimer();
   }
@@ -163,6 +165,10 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen>
       themeManager.addHasanatPoints(100);
 
       await prefs.setStringList('fasting_history_days', _fastedDaysHistory.toList());
+    AnalyticsService().logFeatureUsed(
+      'fasting_toggled',
+      params: {'is_fasting': _isFastingToday ? 1 : 0},
+    );
       taskManager.updateFastingHistory(_fastedDaysHistory.toList());
       CloudSyncService.autoSyncOnDataChange();
 
@@ -221,6 +227,10 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen>
       });
 
       await prefs.setStringList('fasting_history_days', _fastedDaysHistory.toList());
+    AnalyticsService().logFeatureUsed(
+      'fasting_toggled',
+      params: {'is_fasting': _isFastingToday ? 1 : 0},
+    );
       taskManager.updateFastingHistory(_fastedDaysHistory.toList());
       CloudSyncService.autoSyncOnDataChange();
 
@@ -253,6 +263,10 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen>
     });
 
     await prefs.setStringList('fasting_history_days', _fastedDaysHistory.toList());
+    AnalyticsService().logFeatureUsed(
+      'fasting_toggled',
+      params: {'is_fasting': _isFastingToday ? 1 : 0},
+    );
 
     // تحديث مهمة الصيام في الورد اليومي إذا كانت موجودة
     for (var task in taskManager.tasks) {

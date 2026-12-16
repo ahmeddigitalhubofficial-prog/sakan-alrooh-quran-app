@@ -22,6 +22,7 @@ import '../models/theme_manager.dart';
 import '../models/task_manager.dart';
 import '../widgets/qasr_al_jannah_card.dart';
 import '../core/helpers/haptic_helper.dart';
+import '../core/services/analytics_service.dart';
 import '../widgets/common/auto_scroll_text.dart';
 import '../widgets/common/quick_language_button.dart';
 import '../core/localization/app_translations.dart';
@@ -44,6 +45,7 @@ class _WardTrackerScreenState extends State<WardTrackerScreen> {
   @override
   void initState() {
     super.initState();
+    AnalyticsService().logScreenView('ward_tracker_screen');
     if (widget.promptPrayerId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _openPrayerTimer(widget.promptPrayerId!);

@@ -9,6 +9,7 @@ import 'package:quran/quran.dart' as quran;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/utils/app_spacing.dart';
+import '../core/services/analytics_service.dart';
 import '../models/theme_manager.dart';
 import '../models/task_manager.dart';
 import 'surah_detail_screen.dart';
@@ -176,6 +177,11 @@ class _QuranScreenState extends State<QuranScreen> {
         6,
       );
     }
+
+    AnalyticsService().logFeatureUsed(
+      'quran_surah_opened',
+      params: {'surah_number': surahNumber},
+    );
 
     await prefs.setStringList(
       'recent_surahs',
