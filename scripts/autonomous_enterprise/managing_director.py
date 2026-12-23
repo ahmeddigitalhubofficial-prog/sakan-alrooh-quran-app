@@ -89,11 +89,23 @@ class ManagingDirector:
         expected_reel = os.path.join(self.reel_director.output_dir, f"reel_day_{target_day}.mp4")
         if os.path.exists(expected_reel) and os.path.getsize(expected_reel) > 100000:
             reel_path = expected_reel
-        elif os.environ.get("RENDER"):
-            # On Render cloud (512MB RAM cap), heavy in-memory video rendering is safely bypassed to prevent OOM crashes
-            reel_path = expected_reel if os.path.exists(expected_reel) else None
         else:
-            reel_path = self.reel_director.generate_daily_reel(camp_data, target_day)
+            # Prefer pre-rendered Cloudinary CDN URL from cloudinary_v2_urls.json when local MP4 is absent (e.g. Render)
+            cdn_url = None
+            cdn_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cloudinary_v2_urls.json")
+            if os.path.exists(cdn_path):
+                try:
+                    with open(cdn_path, "r", encoding="utf-8") as cf:
+                        cdn_url = json.load(cf).get(str(target_day))
+                except Exception:
+                    cdn_url = None
+            if cdn_url:
+                reel_path = cdn_url
+            elif os.environ.get("RENDER"):
+                # On Render cloud (512MB RAM cap), heavy in-memory video rendering is safely bypassed to prevent OOM crashes
+                reel_path = expected_reel if os.path.exists(expected_reel) else None
+            else:
+                reel_path = self.reel_director.generate_daily_reel(camp_data, target_day)
 
         # Story path (optional / cached)
         expected_story = os.path.join(self.story_director.output_dir, f"story_day_{target_day}.png")

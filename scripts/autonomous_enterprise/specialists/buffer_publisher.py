@@ -230,7 +230,8 @@ class BufferPublisher:
             # Service-specific metadata
             if svc == "facebook":
                 fb_meta = {"type": "reel" if is_video else "post"}
-                if first_comment:
+                # Facebook Reels and Stories do not support firstComment
+                if first_comment and not is_video:
                     fb_meta["firstComment"] = first_comment
                 input_data["metadata"] = {"facebook": fb_meta}
             elif svc == "instagram":
@@ -275,8 +276,8 @@ class BufferPublisher:
             cp = res.get("data", {}).get("createPost", {})
             err = cp.get("message") or (res.get("errors", [{}])[0].get("message", "") if res.get("errors") else "")
 
-            # في حال كانت باقة Buffer مجانية وترفض التعليق الأول، نقوم بإعادة النشر فوراً بدون firstComment
-            if not (cp and "post" in cp and cp.get("post")) and "First comment requires a paid plan" in err:
+            # في حال كانت باقة Buffer أو نوع المنشور (مثل Reels) يرفض التعليق الأول، نقوم بإعادة النشر فوراً بدون firstComment
+            if not (cp and "post" in cp and cp.get("post")) and "first comment" in err.lower():
                 if svc == "facebook" and "facebook" in input_data.get("metadata", {}):
                     input_data["metadata"]["facebook"].pop("firstComment", None)
                 elif svc == "instagram" and "instagram" in input_data.get("metadata", {}):
@@ -429,7 +430,7 @@ class BufferPublisher:
         slots = []
 
         now = datetime.now(timezone.utc)
-        today_golden = datetime(now.year, now.month, now.day, 17, 30, 0, tzinfo=timezone.utc)
+        today_golden = datetime(now.year, now.month, now.day, 20, 0, 0, tzinfo=timezone.utc)
         
         base_offset = 1 if now >= today_golden else 0
         current_offset = base_offset + start_from_days_ahead

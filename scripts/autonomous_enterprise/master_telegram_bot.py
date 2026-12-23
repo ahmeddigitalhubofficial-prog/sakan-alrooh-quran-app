@@ -18,7 +18,7 @@ import urllib.request
 import urllib.parse
 import mimetypes
 from datetime import datetime, timedelta, timezone
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 class RenderHealthHandler(BaseHTTPRequestHandler):
     def _send_ok(self):
@@ -42,7 +42,7 @@ class RenderHealthHandler(BaseHTTPRequestHandler):
 
 def run_health_server():
     port = int(os.environ.get("PORT", 10000))
-    server = HTTPServer(('0.0.0.0', port), RenderHealthHandler)
+    server = ThreadingHTTPServer(('0.0.0.0', port), RenderHealthHandler)
     print(f"🌐 Cloud Health Check Server running on port {port}")
     server.serve_forever()
 
@@ -918,7 +918,7 @@ def auto_refill_loop():
             check_and_auto_refill(chat_id)
         except Exception as e:
             print(f"Auto-refill loop error: {e}")
-        time.sleep(1800)
+        time.sleep(21600)  # Check every 6 hours to stay well within Buffer's 3,000/30d API limit
 
 
 def set_bot_commands():
@@ -951,15 +951,15 @@ def run_bot():
     print(f"Username: @{CONFIG['bot_username']}")
     print("Hierarchical Executive Dashboards active.")
 
+    # تشغيل سيرفر فحص الصحة السحابي لـ Render فوراً قبل أي اتصال خارجي
+    health_thread = threading.Thread(target=run_health_server, daemon=True)
+    health_thread.start()
+
     # تسجيل الأوامر في تيليجرام فور بدء التشغيل
     try:
         set_bot_commands()
     except Exception as e:
         print(f"Failed to set bot commands: {e}")
-
-    # تشغيل سيرفر فحص الصحة السحابي لـ Render
-    health_thread = threading.Thread(target=run_health_server, daemon=True)
-    health_thread.start()
 
     # تشغيل خيط التدوير الذاتي في الخلفية
     refill_thread = threading.Thread(target=auto_refill_loop, daemon=True)
