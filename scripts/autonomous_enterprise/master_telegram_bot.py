@@ -965,6 +965,20 @@ def run_bot():
     refill_thread = threading.Thread(target=auto_refill_loop, daemon=True)
     refill_thread.start()
 
+    # تشغيل بوت الرد التلقائي على كومنتات YouTube Shorts (كل 10 دقائق)
+    try:
+        from youtube_comment_bot import start_youtube_comment_bot_thread
+        start_youtube_comment_bot_thread(
+            notify_fn=lambda msg: (
+                send_message(CONFIG.get("chairman_chat_id"), msg)
+                if CONFIG.get("chairman_chat_id")
+                else None
+            ),
+            interval_seconds=600,
+        )
+    except Exception as yt_exc:
+        print(f"⚠️ Could not start YouTube comment bot thread: {yt_exc}")
+
     last_offset = 0
     while True:
         try:
