@@ -247,28 +247,32 @@ class YouTubePublisher:
 
             print(f"[SUCCESS] Uploaded to YouTube Shorts: {shorts_url}")
 
-            # Automatically post a top download comment on newly uploaded Shorts
-            try:
-                comment_text = (
-                    "📲 حمّل تطبيق «سكن الروح» مجاناً 100% وبدون أي إعلانات (6 لغات): "
-                    "https://onelink.to/qas6hy | 🌐 الموقع الرسمي: https://sakan-al-rooh.web.app 🤍"
-                )
-                service.commentThreads().insert(
-                    part="snippet",
-                    body={
-                        "snippet": {
-                            "videoId": video_id,
-                            "topLevelComment": {
-                                "snippet": {
-                                    "textOriginal": comment_text
+            # Automatically post a top download comment only on immediately public Shorts
+            # (YouTube forbids comments on private/scheduled videos until they go public)
+            if publish_at:
+                print(f"[INFO] Skipped immediate comment for scheduled video {video_id} (YouTube forbids comments while private).")
+            else:
+                try:
+                    comment_text = (
+                        "📲 حمّل تطبيق «سكن الروح» مجاناً 100% وبدون أي إعلانات (6 لغات): "
+                        "https://onelink.to/qas6hy | 🌐 الموقع الرسمي: https://sakan-al-rooh.web.app 🤍"
+                    )
+                    service.commentThreads().insert(
+                        part="snippet",
+                        body={
+                            "snippet": {
+                                "videoId": video_id,
+                                "topLevelComment": {
+                                    "snippet": {
+                                        "textOriginal": comment_text
+                                    }
                                 }
                             }
                         }
-                    }
-                ).execute()
-                print(f"[OK] Posted download comment on YouTube video: {video_id}")
-            except Exception as ce:
-                print(f"[WARN] Could not auto-post YouTube comment: {ce}")
+                    ).execute()
+                    print(f"[OK] Posted download comment on YouTube video: {video_id}")
+                except Exception as ce:
+                    print(f"[WARN] Could not auto-post YouTube comment: {ce}")
 
             # Automatically upload matching English .srt captions if present
             try:
